@@ -31,9 +31,10 @@ install: build
 
 uninstall:
 	-"$(PREFIX)/$(APP).app/Contents/MacOS/$(APP)" --unregister
-	-pkill -x $(APP)
-	rm -rf "$(PREFIX)/$(APP).app"
+	-pkill -x $(APP) && sleep 1
+	@# Reset permissions before deleting the app: tccutil can't resolve the bundle ID afterwards.
 	-tccutil reset All $(BUNDLE_ID)
+	rm -rf "$(PREFIX)/$(APP).app"
 	-defaults delete $(BUNDLE_ID)
 	@echo "Uninstalled. Logs, if you want them gone too: ~/Library/Logs/skydive-wake.log"
 
