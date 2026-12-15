@@ -12,11 +12,13 @@ SIGN_IDENTITY ?= $(shell security find-identity -v -p codesigning 2>/dev/null | 
 
 build: $(BUILD)
 
-$(BUILD): Sources/main.swift Resources/Info.plist
+SOURCES   := $(wildcard Sources/*.swift)
+
+$(BUILD): $(SOURCES) Resources/Info.plist
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS
 	cp Resources/Info.plist $@/Contents/Info.plist
-	swiftc -O -swift-version 5 -o $@/Contents/MacOS/$(APP) Sources/main.swift
+	swiftc -O -swift-version 5 -module-name $(APP) -o $@/Contents/MacOS/$(APP) $(SOURCES)
 	codesign --force --sign "$(or $(SIGN_IDENTITY),-)" --identifier $(BUNDLE_ID) $@
 
 install: build

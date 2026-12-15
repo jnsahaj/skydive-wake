@@ -92,6 +92,10 @@ enum Skydive {
         return out
     }
 
+    static var isInstalled: Bool {
+        pid != nil || FileManager.default.fileExists(atPath: appURL.path)
+    }
+
     static var state: SkydiveState {
         guard pid != nil else { return .notRunning }
         guard AXIsProcessTrusted(), let stop = sessionItems()?["Stop Skydive"] else { return .unreadable }
@@ -132,17 +136,6 @@ final class WakeListener {
     var authorized: Bool {
         SFSpeechRecognizer.authorizationStatus() == .authorized
             && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-    }
-
-    var denied: Bool {
-        [.denied, .restricted].contains(SFSpeechRecognizer.authorizationStatus())
-            || [.denied, .restricted].contains(AVCaptureDevice.authorizationStatus(for: .audio))
-    }
-
-    func requestAccess(_ done: @escaping () -> Void) {
-        SFSpeechRecognizer.requestAuthorization { _ in
-            AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async(execute: done) }
-        }
     }
 
     private func newRequest() -> SFSpeechAudioBufferRecognitionRequest {
@@ -224,6 +217,7 @@ final class WakeListener {
 
 // MARK: - Global hotkey (⌃⌥Space), Carbon: needs no extra permission
 
+let hotKeyLabel = "⌃⌥Space"  // keep in step with registerHotKey()
 var hotKeyAction: (() -> Void)?
 var hotKeyRef: EventHotKeyRef?
 
@@ -236,8 +230,21 @@ func registerHotKey() -> Bool {
     let id = EventHotKeyID(signature: OSType(0x534B_5957), id: 1)  // 'SKYW'
     let status = RegisterEventHotKey(
         UInt32(kVK_Space), UInt32(controlKey | optionKey), id, GetApplicationEventTarget(), 0, &hotKeyRef)
-    if status != noErr { log("couldn't register ⌃⌥Space (status \(status)); another app may own it") }
+    if status != noErr { log("couldn't register \(hotKeyLabel) (status \(status)); another app may own it") }
     return status == noErr
+}
+
+// MARK: - Launch at login
+
+var launchAtLogin: Bool {
+    get { SMAppService.mainApp.status == .enabled }
+    set {
+        do {
+            if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            log("launch at login (\(newValue)) failed: \(error.localizedDescription)")
+        }
+    }
 }
 
 // MARK: - Menu bar controller
@@ -248,7 +255,7 @@ final class Controller: NSObject {
     var state: SkydiveState = .notRunning
     var hotKeyOK = false
     var launchRequestedAt: Date?  // we launched Skydive and should start voice once it's ready
-    var askedForAccessibility = false
+    let setup = SetupWindow()
 
     var wakeEnabled: Bool {
         get { UserDefaults.standard.object(forKey: "wakeWordEnabled") as? Bool ?? true }
@@ -267,14 +274,13 @@ final class Controller: NSObject {
 
         if !UserDefaults.standard.bool(forKey: "loginItemConfigured") {
             UserDefaults.standard.set(true, forKey: "loginItemConfigured")
-            setLaunchAtLogin(true)
+            launchAtLogin = true
         }
-        if !AXIsProcessTrusted() { askForAccessibility() }
-        listener.requestAccess { [weak self] in self?.refresh() }
+        if !SetupWindow.isDone || !AXIsProcessTrusted() { showSetup() }
 
         Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.refresh() }
         refresh()
-        log("started (launch at login: \(SMAppService.mainApp.status == .enabled ? "on" : "off"))")
+        log("started (launch at login: \(launchAtLogin ? "on" : "off"))")
     }
 
     // MARK: State
@@ -315,7 +321,8 @@ final class Controller: NSObject {
     }
 
     var statusText: String {
-        let waiting = listener.running ? " · waiting for “hey skydive”" : ""
+        let waiting = listener.running ? " · waiting for “hey skydive”"
+            : (wakeEnabled && !listener.authorized ? " · wake word needs permission (Set Up…)" : "")
         switch state {
         case .on: return "Skydive is listening"
         case .off: return "Skydive is off" + waiting
@@ -339,7 +346,7 @@ final class Controller: NSObject {
                 if let error { log("couldn't open Skydive: \(error.localizedDescription)") }
             }
         case .unreadable:
-            askForAccessibility()
+            if !AXIsProcessTrusted() { showSetup() }
         case .on:
             break
         }
@@ -387,16 +394,10 @@ final class Controller: NSObject {
         menu.addItem(wake)
 
         let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        login.state = launchAtLogin ? .on : .off
         menu.addItem(login)
 
-        if !AXIsProcessTrusted() {
-            menu.addItem(.separator())
-            menu.addItem(NSMenuItem(title: "Allow Accessibility Access…", action: #selector(openAccessibility), keyEquivalent: ""))
-        }
-        if listener.denied {
-            menu.addItem(NSMenuItem(title: "Allow Microphone & Speech Recognition…", action: #selector(openSpeechPrivacy), keyEquivalent: ""))
-        }
+        menu.addItem(NSMenuItem(title: "Set Up…", action: #selector(showSetup), keyEquivalent: ""))
 
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit SkydiveWake", action: #selector(quit), keyEquivalent: "q"))
@@ -408,35 +409,15 @@ final class Controller: NSObject {
 
     @objc func toggleWake() {
         wakeEnabled.toggle()
+        if wakeEnabled && !listener.authorized { showSetup() }
         refresh()
     }
 
     @objc func toggleLogin() {
-        setLaunchAtLogin(SMAppService.mainApp.status != .enabled)
+        launchAtLogin.toggle()
     }
 
-    func setLaunchAtLogin(_ on: Bool) {
-        do {
-            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-        } catch {
-            log("launch at login (\(on)) failed: \(error.localizedDescription)")
-        }
-    }
-
-    func askForAccessibility() {
-        guard !askedForAccessibility else { openAccessibility(); return }
-        askedForAccessibility = true
-        let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(opts)
-    }
-
-    @objc func openAccessibility() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-    }
-
-    @objc func openSpeechPrivacy() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_SpeechRecognition")!)
-    }
+    @objc func showSetup() { setup.show(hotKeyAvailable: hotKeyOK) }
 
     @objc func quit() { NSApp.terminate(nil) }
 
@@ -478,7 +459,7 @@ if let i = args.firstIndex(of: "--test-file"), i + 1 < args.count {
 
 // --unregister: remove the login item (used by `make uninstall`).
 if args.contains("--unregister") {
-    try? SMAppService.mainApp.unregister()
+    launchAtLogin = false
     exit(0)
 }
 

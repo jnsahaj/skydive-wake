@@ -9,7 +9,7 @@ Skydive's own shortcut cycles through several modes. SkydiveWake gives you a pla
 | **Left-click** the menu bar icon | Turn Skydive on / off |
 | **⌃⌥Space** (Control-Option-Space) | Turn Skydive on / off, from anywhere |
 | Say **"hey skydive"** | Turn Skydive on (while it's off) |
-| **Right-click** the icon | Menu: status, wake word on/off, launch at login, quit |
+| **Right-click** the icon | Menu: status, wake word on/off, launch at login, setup, quit |
 
 "On" is Skydive's **Session ▸ Start Voice**. "Off" is **Session ▸ Stop Skydive**, which ends the whole session rather than just muting the mic. If Skydive isn't open, turning it on opens it first.
 
@@ -41,10 +41,14 @@ make install
 
 This builds `SkydiveWake.app`, copies it to `~/Applications` and starts it. It also turns on launch at login (you can switch that off in the menu).
 
-On first launch macOS asks for three permissions:
+On first launch a short setup window asks for three permissions, one button each:
 
-1. **Accessibility**: to press Skydive's Session menu items. Turn on SkydiveWake in System Settings ▸ Privacy & Security ▸ Accessibility.
-2. **Speech Recognition** and 3. **Microphone**: for the wake word.
+<img src="docs/setup.png" width="320" alt="SkydiveWake setup window">
+
+1. **Accessibility** (required): to press Skydive's Session menu items.
+2. **Microphone** and 3. **Speech Recognition** (optional): for the wake word. Without them, the click and hotkey still work.
+
+Reopen it any time from the menu: right-click the icon ▸ **Set Up…**
 
 > If you have an Apple Development certificate in your keychain, the build is signed with it and permissions survive rebuilds. Otherwise the app is signed ad-hoc and macOS will ask again after each `make install`.
 
@@ -100,7 +104,7 @@ open -n -W ~/Applications/SkydiveWake.app --args --test-file /tmp/wake.aiff && t
 - ⌃⌥Space is a Carbon global hotkey, which needs no extra permission.
 - The wake word uses `SFSpeechRecognizer` on a live `AVAudioEngine` tap. Matching is deliberately loose about the first word, because "hey" is often heard as "play", "hay" or "they", but it won't fire on "skydiving".
 
-All of it is one Swift file: [`Sources/main.swift`](Sources/main.swift).
+All of it is two Swift files: [`Sources/main.swift`](Sources/main.swift) for the app and [`Sources/Setup.swift`](Sources/Setup.swift) for the setup window.
 
 ## Limitations
 
