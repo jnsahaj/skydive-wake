@@ -99,16 +99,6 @@ enum Skydive {
 
 // MARK: - Wake word listener (on-device speech recognition)
 
-// Speech may silently substitute the dictation language. Never listen with the wrong model.
-func localRecognizer(for language: Language) -> SFSpeechRecognizer? {
-    let locale = language.speechLocale
-    guard let recognizer = SFSpeechRecognizer(locale: locale),
-          recognizer.locale.language.languageCode == locale.language.languageCode,
-          recognizer.locale.region == locale.region,
-          recognizer.supportsOnDeviceRecognition else { return nil }
-    return recognizer
-}
-
 final class WakeListener {
     var onWake: (() -> Void)?
     private var recognizer: SFSpeechRecognizer?
@@ -147,17 +137,10 @@ final class WakeListener {
         }
     }
 
-    var authorized: Bool {
-        SFSpeechRecognizer.authorizationStatus() == .authorized
-            && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-    }
-
     private func newRequest() -> SFSpeechAudioBufferRecognitionRequest {
         let r = SFSpeechAudioBufferRecognitionRequest()
-        r.requiresOnDeviceRecognition = true
+        configureWakeRequest(r, language: language)
         r.shouldReportPartialResults = true
-        r.contextualStrings = language.hints
-        r.taskHint = .search
         return r
     }
 
@@ -181,6 +164,7 @@ final class WakeListener {
             if let error { log("task ended: \(error.localizedDescription)") }
         }
         if let text, language.matches(text) {
+            guard WakeAccess.current.canListen else { stop(); return }
             if Date().timeIntervalSince(lastTrigger) > 4 {
                 lastTrigger = Date()
                 log("wake: \"\(text)\"")
@@ -193,7 +177,8 @@ final class WakeListener {
     }
 
     func start() {
-        guard !running, authorized else { return }
+        guard WakeAccess.current.canListen else { stop(); return }
+        guard !running else { return }
         guard let recognizer, recognizer.supportsOnDeviceRecognition else {
             warnOnce("on-device speech recognition unavailable for \(language.speechLocale.identifier); wake word disabled")
             return
@@ -350,8 +335,10 @@ final class Controller: NSObject {
             return AXIsProcessTrusted() ? strings("status.unreadable") : strings("status.accessibility")
         case .off, .notRunning:
             let status = state == .off ? strings("status.off") : strings("status.closed")
+            if wakeEnabled, let missing = WakeAccess.current.missingPermission(strings) {
+                return strings("status.permission", status, missing)
+            }
             if listener.running { return strings("status.waiting", status, languages.wake.phrase) }
-            if wakeEnabled && !listener.authorized { return strings("status.permission", status) }
             if wakeEnabled && listener.modelUnavailable {
                 return strings("status.unavailable", status, languages.wake.name)
             }
@@ -437,7 +424,7 @@ final class Controller: NSObject {
 
     @objc func toggleWake() {
         wakeEnabled.toggle()
-        if wakeEnabled && !listener.authorized { showSetup() }
+        if wakeEnabled && !WakeAccess.current.canListen { showSetup() }
         refresh()
     }
 
@@ -465,27 +452,48 @@ final class Controller: NSObject {
 
 let args = CommandLine.arguments
 
-// --test-file <audio>: transcribe a file once, log whether it matched, exit.
-if let i = args.firstIndex(of: "--test-file"), i + 1 < args.count {
+// These modes exit before login registration, the global hotkey or the live listener.
+if args.contains("--check-wake") {
+    let access = WakeAccess.current
+    let models = Language.allCases.map { language in
+        "\(language.speechLocale.identifier)=\(localRecognizer(for: language) != nil)"
+    }
+    log("check: locale=\(Language.wakePreference.speechLocale.identifier) "
+        + "accessibility=\(access.accessibility) microphone=\(access.microphone) speech=\(access.speech) "
+        + "on-device: \(models.joined(separator: " "))")
+    exit(0)
+}
+
+if let i = args.firstIndex(of: "--test-file") {
+    guard i + 1 < args.count else { log("test: missing audio file"); exit(1) }
     let language = Language.wakePreference
-    SFSpeechRecognizer.requestAuthorization { status in
-        guard status == .authorized else { log("test: speech not authorized (\(status.rawValue))"); exit(2) }
+    let locale = language.speechLocale.identifier
+    func transcribe(_ status: SFSpeechRecognizerAuthorizationStatus) {
+        guard status == .authorized else {
+            log("test: \(locale) speech=\(Permission(status)); check Speech Recognition in Set Up")
+            exit(2)
+        }
         guard let rec = localRecognizer(for: language) else {
-            log("test: on-device recognition unavailable for \(language.speechLocale.identifier)")
+            log("test: on-device recognition unavailable for \(locale)")
             exit(1)
         }
         let req = SFSpeechURLRecognitionRequest(url: URL(fileURLWithPath: args[i + 1]))
-        req.requiresOnDeviceRecognition = true
-        req.contextualStrings = language.hints
+        configureWakeRequest(req, language: language)
         rec.recognitionTask(with: req) { result, error in
-            if let error { log("test: error \(error)"); exit(1) }
+            if let error { log("test: \(locale) error \(error)"); exit(1) }
             if let result, result.isFinal {
                 let t = result.bestTranscription.formattedString
                 let matched = language.matches(t)
-                log("test: \"\(t)\" match=\(matched)")
+                log("test: \(locale) \"\(t)\" match=\(matched)")
                 exit(matched ? 0 : 3)
             }
         }
+    }
+    let status = SFSpeechRecognizer.authorizationStatus()
+    if status == .notDetermined && args.contains("--request-speech") {
+        SFSpeechRecognizer.requestAuthorization(transcribe)
+    } else {
+        transcribe(status)
     }
     RunLoop.main.run()
 }

@@ -107,7 +107,20 @@ It logs *everything* said near your Mac, so turn it off again when you're done:
 defaults delete com.sahajjain.skydive-wake debug
 ```
 
+**Check wake permissions and local models**
+
+Run this on the exact app copy you plan to use. It logs the selected speech locale, current permissions and local model support without asking for access, starting the microphone or changing the login item.
+
+```bash
+open -n -W ~/Applications/SkydiveWake.app --args --check-wake
+tail -1 ~/Library/Logs/skydive-wake.log
+```
+
+Live activation requires Accessibility, Microphone and Speech Recognition. When access is missing, open **Set Up…** and check the permission rows. A model marked `true` means the recognizer reports on-device support. This check does not transcribe audio.
+
 **Test the wake phrase against an audio file**
+
+File tests only need Speech Recognition. By default they report the current authorization status without prompting. If it is `notAsked`, grant access in **Set Up…** or explicitly add `--request-speech` after the audio path to request it. If it is `denied`, review Speech Recognition in System Settings for this build. A `restricted` status may require an administrator. The test log includes the transcript, so use non-sensitive samples.
 
 The test uses the wake language selected in setup. For the default English setting, try
 

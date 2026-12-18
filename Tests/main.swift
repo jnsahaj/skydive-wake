@@ -1,5 +1,7 @@
 // Runs against the packaged resources without starting the app or requesting permissions.
 import Foundation
+import AVFoundation
+import Speech
 
 let bundle = Bundle.main
 let resources = bundle.resourceURL!
@@ -29,6 +31,17 @@ for (key, value) in privacy {
     precondition(bundle.infoDictionary?[key] as? String == value, "Info.plist fallback: \(key)")
 }
 
+// Exercise the OS status mappings without requesting authorization or opening a device.
+precondition(Permission(SFSpeechRecognizerAuthorizationStatus.denied) == .denied)
+precondition(Permission(SFSpeechRecognizerAuthorizationStatus.notDetermined) == .notAsked)
+precondition(Permission(SFSpeechRecognizerAuthorizationStatus.restricted) == .restricted)
+precondition(Permission(SFSpeechRecognizerAuthorizationStatus.authorized) == .granted)
+precondition(Permission(AVAuthorizationStatus.denied) == .denied)
+precondition(Permission(AVAuthorizationStatus.notDetermined) == .notAsked)
+precondition(Permission(AVAuthorizationStatus.restricted) == .restricted)
+precondition(Permission(AVAuthorizationStatus.authorized) == .granted)
+let states: [Permission] = [.granted, .denied, .restricted, .notAsked]
+
 for language in languages {
     let ui = try read("Localizable", language)
     let info = try read("InfoPlist", language)
@@ -43,6 +56,31 @@ for language in languages {
             precondition(strings(key) == text, "Wrong lookup: \(language) \(key) got \(strings(key))")
         }
     }
+    for ax in [true, false] {
+        for mic in states {
+            for speech in states {
+                let access = WakeAccess(accessibility: ax, microphone: mic, speech: speech)
+                let expected = !ax ? ui["permission.accessibility"] :
+                    speech != .granted ? ui["permission.speech"] :
+                    mic != .granted ? ui["permission.microphone"] : nil
+                precondition(access.canListen == (expected == nil))
+                precondition(access.missingPermission(strings) == expected)
+                if let expected {
+                    precondition(strings("status.permission", "off", expected).contains(expected))
+                }
+            }
+        }
+    }
+
+    // Inspect both request configurations. No recognition task is started.
+    let live = SFSpeechAudioBufferRecognitionRequest()
+    let file = SFSpeechURLRecognitionRequest(url: resources.appendingPathComponent("fixture.aiff"))
+    for request in [live, file] as [SFSpeechRecognitionRequest] {
+        configureWakeRequest(request, language: language)
+        precondition(request.requiresOnDeviceRecognition && request.taskHint == .search)
+        precondition(request.contextualStrings == language.hints)
+    }
+    precondition(!language.matches(language.phrase + "2"))
     for wake in languages {
         let status = strings("status.waiting", strings("status.off"), wake.phrase)
         precondition(status.contains(wake.phrase) && status.contains(strings("status.off")))
@@ -65,6 +103,12 @@ let cases: [(Language, String, Bool)] = [
     (.traditionalChinese, "你好 Sky Dive，打開筆記", true),
     (.simplifiedChinese, "你好skydiving", false),
     (.simplifiedChinese, "你好，跳伞助手", true),
+    (.simplifiedChinese, "你好，跳 伞 助 手", true),
+    (.traditionalChinese, "你好，跳 傘 助 手", true),
+    (.traditionalChinese, "你好，Sky Dive２", false),
+    (.simplifiedChinese, "打开，Skydive", false),
+    (.simplifiedChinese, "你好，Sky Dive打开笔记", true),
+    (.japanese, "ねえ Skydive2", false),
     (.traditionalChinese, "你好跳傘助手", true),
     (.japanese, "ねぇ、スカイ ダイブを起動", true),
     (.japanese, "ねえスカイダイビング", false),

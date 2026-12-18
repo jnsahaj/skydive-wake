@@ -42,9 +42,9 @@ extension Language {
             // Preserve the original English mishearings and standalone initial "Skydive".
             return #"(?:\b(?:hey|hi|hay|eh|okay|ok|play|pay|they)\s+|^\s*)sky\s*(?:dive|diver|dived|drive)\b"#
         case .simplifiedChinese, .traditionalChinese:
-            return #"你\s*好\s*(?:sky\s*dive(?![a-z])|跳[伞傘]\s*助手)"#
+            return #"你\s*好\s*(?:sky\s*dive|跳\s*[伞傘]\s*助\s*手)(?![\p{Latin}\p{N}])"#
         case .japanese:
-            return #"(?:ねえ|ねぇ|ねー|ネエ|ネー)\s*(?:スカイ\s*ダイ[ブヴ]|sky\s*dive(?![a-z]))"#
+            return #"(?:ねえ|ねぇ|ねー|ネエ|ネー)\s*(?:スカイ\s*ダイ[ブヴ]|sky\s*dive)(?![\p{Latin}\p{N}])"#
         case .spanish: return #"\bhola\s+sky\s*dive\b"#
         case .french: return #"\bbonjour\s+sky\s*dive\b"#
         case .german: return #"\bhallo\s+sky\s*dive\b"#

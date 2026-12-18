@@ -4,28 +4,6 @@ import AVFoundation
 import Speech
 import SwiftUI
 
-enum Permission {
-    case granted, denied, notAsked
-
-    init(_ status: AVAuthorizationStatus) {
-        switch status {
-        case .authorized: self = .granted
-        case .notDetermined: self = .notAsked
-        case .denied, .restricted: self = .denied
-        @unknown default: self = .denied
-        }
-    }
-
-    init(_ status: SFSpeechRecognizerAuthorizationStatus) {
-        switch status {
-        case .authorized: self = .granted
-        case .notDetermined: self = .notAsked
-        case .denied, .restricted: self = .denied
-        @unknown default: self = .denied
-        }
-    }
-}
-
 final class SetupModel: ObservableObject {
     @Published var accessibility = Permission.notAsked
     @Published var microphone = Permission.notAsked
@@ -184,6 +162,8 @@ struct SetupView: View {
                     .accessibilityLabel(strings("permission.allowed"))
             case .notAsked:
                 Button(strings("permission.allow"), action: request)
+            case .restricted:
+                Text(strings("permission.restricted")).foregroundStyle(.secondary)
             case .denied:
                 Button(strings("permission.settings"), action: request)
             }

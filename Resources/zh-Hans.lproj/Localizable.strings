@@ -13,6 +13,7 @@
 "permission.speech" = "语音识别";
 "permission.speech.detail" = "音频仅在这台 Mac 上处理，不会上传。";
 "permission.allowed" = "已允许";
+"permission.restricted" = "受限";
 "permission.allow" = "允许";
 "permission.settings" = "打开设置";
 
@@ -42,7 +43,7 @@
 "status.accessibility" = "需要辅助功能权限";
 /* Arguments: current Skydive status, then the selected wake phrase. */
 "status.waiting" = "%@ · 等待“%@”";
-"status.permission" = "%@ · 请在设置中授权语音唤醒";
+"status.permission" = "%@ · 请在设置中检查“%@”权限";
 /* Arguments: current Skydive status, then the language name. */
 "status.unavailable" = "%@ · 本机语音识别不可用（%@）";
 "status.tooltip" = "%@\n点击开启或关闭 · 右键打开菜单";

@@ -54,7 +54,7 @@ test: build
 	plutil -remove CFBundleURLTypes $(TEST_APP)/Info.plist
 	plutil -replace CFBundleIdentifier -string $(BUNDLE_ID).tests $(TEST_APP)/Info.plist
 	plutil -replace CFBundleExecutable -string Tests $(TEST_APP)/Info.plist
-	swiftc -swift-version 5 Sources/Language.swift Sources/WakePhrase.swift Tests/main.swift -o $(TEST_APP)/MacOS/Tests
+	swiftc -swift-version 5 Sources/Language.swift Sources/WakePhrase.swift Sources/WakeRecognition.swift Tests/main.swift -o $(TEST_APP)/MacOS/Tests
 	$(TEST_APP)/MacOS/Tests -AppleLanguages '(zh-CN)' zh-Hans
 	$(TEST_APP)/MacOS/Tests -AppleLanguages '(zh-TW)' zh-Hant
 	$(TEST_APP)/MacOS/Tests -AppleLanguages '(fr-CA)' fr

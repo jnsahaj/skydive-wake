@@ -13,6 +13,7 @@
 "permission.speech" = "音声認識";
 "permission.speech.detail" = "音声はこの Mac 上でのみ処理されます。";
 "permission.allowed" = "許可済み";
+"permission.restricted" = "制限あり";
 "permission.allow" = "許可";
 "permission.settings" = "設定を開く";
 
@@ -42,7 +43,7 @@
 "status.accessibility" = "アクセシビリティの許可が必要です";
 /* Arguments: current Skydive status, then the selected wake phrase. */
 "status.waiting" = "%@ · 「%@」を待機中";
-"status.permission" = "%@ · 設定で音声起動を許可してください";
+"status.permission" = "%@ · 設定で「%@」の権限を確認してください";
 /* Arguments: current Skydive status, then the language name. */
 "status.unavailable" = "%@ · デバイス上の音声認識を利用できません（%@）";
 "status.tooltip" = "%@\nクリックで切り替え · 右クリックでメニューを表示";

@@ -13,6 +13,7 @@
 "permission.speech" = "Reconnaissance vocale";
 "permission.speech.detail" = "L’audio est traité uniquement sur ce Mac.";
 "permission.allowed" = "Autorisé";
+"permission.restricted" = "Accès restreint";
 "permission.allow" = "Autoriser";
 "permission.settings" = "Ouvrir les réglages";
 
@@ -42,7 +43,7 @@
 "status.accessibility" = "Accès à Accessibilité requis";
 /* Arguments: current Skydive status, then the selected wake phrase. */
 "status.waiting" = "%@ · En attente de « %@ »";
-"status.permission" = "%@ · Autorisez l’activation vocale dans Réglages";
+"status.permission" = "%@ · Vérifiez « %@ » dans Réglages";
 /* Arguments: current Skydive status, then the language name. */
 "status.unavailable" = "%@ · Reconnaissance locale indisponible (%@)";
 "status.tooltip" = "%@\nClic pour activer ou désactiver · Clic droit pour ouvrir le menu";
