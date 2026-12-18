@@ -1,0 +1,48 @@
+"language.interface" = "Anzeigesprache";
+"language.system" = "Systemeinstellung";
+"language.wake" = "Sprache für die Aktivierung";
+"language.unavailable" = "Lokale Spracherkennung für %@ ist nicht verfügbar. Wähle eine andere Sprache oder nutze das Symbol in der Menüleiste.";
+
+"setup.subtitle" = "Skydive einfach ein- und ausschalten.";
+
+"permissions" = "Berechtigungen";
+"permission.accessibility" = "Bedienungshilfen";
+"permission.accessibility.detail" = "Startet und stoppt Skydive über dessen Menü.";
+"permission.microphone" = "Mikrofon";
+"permission.microphone.detail" = "Hört nur bei ausgeschaltetem Skydive auf „%@“.";
+"permission.speech" = "Spracherkennung";
+"permission.speech.detail" = "Audio wird nur auf diesem Mac verarbeitet.";
+"permission.allowed" = "Erlaubt";
+"permission.allow" = "Erlauben";
+"permission.settings" = "Einstellungen öffnen";
+
+"usage" = "Bedienung";
+"usage.toggle" = "Ein- oder ausschalten";
+"usage.click" = "Auf das Symbol klicken";
+"usage.shortcut" = "Auf das Symbol klicken oder %@ drücken";
+"usage.wake" = "Sprachaktivierung";
+"usage.say" = "„%@“ sagen";
+"usage.options" = "Weitere Optionen";
+"usage.rightClick" = "Rechtsklick auf das Symbol";
+"login" = "Bei der Anmeldung starten";
+"setup.missing" = "Skydive ist nicht installiert.";
+"setup.required" = "Erlaube den Zugriff auf Bedienungshilfen, um fortzufahren.";
+"setup.done" = "Fertig";
+
+"menu.on" = "Skydive einschalten";
+"menu.off" = "Skydive ausschalten";
+"menu.wake" = "Auf „%@“ hören";
+"menu.setup" = "Einstellungen…";
+"menu.quit" = "SkydiveWake beenden";
+
+"status.listening" = "Skydive hört zu";
+"status.off" = "Skydive ist ausgeschaltet";
+"status.closed" = "Skydive ist nicht geöffnet";
+"status.unreadable" = "Das Menü „Session“ von Skydive ist nicht lesbar";
+"status.accessibility" = "Zugriff auf Bedienungshilfen erforderlich";
+/* Arguments: current Skydive status, then the selected wake phrase. */
+"status.waiting" = "%@ · Wartet auf „%@“";
+"status.permission" = "%@ · Sprachaktivierung in den Einstellungen erlauben";
+/* Arguments: current Skydive status, then the language name. */
+"status.unavailable" = "%@ · Lokale Spracherkennung nicht verfügbar (%@)";
+"status.tooltip" = "%@\nKlick zum Umschalten · Rechtsklick für das Menü";

@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Listens for your wake phrase while Skydive is off.";
+"NSSpeechRecognitionUsageDescription" = "Recognizes your wake phrase on this Mac to start Skydive.";

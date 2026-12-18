@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "在 Skydive 關閉時使用麥克風聆聽喚醒詞。";
+"NSSpeechRecognitionUsageDescription" = "只在這台 Mac 上辨識喚醒詞，以啟動 Skydive。";

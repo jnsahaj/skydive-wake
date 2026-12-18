@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Skydive がオフのときにマイクで起動フレーズを聞き取ります。";
+"NSSpeechRecognitionUsageDescription" = "この Mac 上で起動フレーズを認識して Skydive を起動します。";

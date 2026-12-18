@@ -1,6 +1,6 @@
 # SkydiveWake
 
-A tiny menu bar switch for Skydive on macOS: one click, one key, or **"hey skydive"** to turn it on, and one click or key to turn it fully off, so it isn't using your usage while you're quiet.
+A tiny menu bar switch for Skydive on macOS: one click, one key, or a **wake phrase** to turn it on, and one click or key to turn it fully off, so it isn't using your usage while you're quiet.
 
 Skydive's own shortcut cycles through several modes. SkydiveWake gives you a plain on/off instead:
 
@@ -8,7 +8,7 @@ Skydive's own shortcut cycles through several modes. SkydiveWake gives you a pla
 |---|---|
 | **Left-click** the menu bar icon | Turn Skydive on / off |
 | **⌃⌥Space** (Control-Option-Space) | Turn Skydive on / off, from anywhere |
-| Say **"hey skydive"** | Turn Skydive on (while it's off) |
+| Say your wake phrase (default **"Hey Skydive"**) | Turn Skydive on (while it's off) |
 | **Right-click** the icon | Menu: status, wake word on/off, launch at login, setup, quit |
 
 "On" is Skydive's **Session ▸ Start Voice**. "Off" is **Session ▸ Stop Skydive**, which ends the whole session rather than just muting the mic. If Skydive isn't open, turning it on opens it first.
@@ -16,9 +16,28 @@ Skydive's own shortcut cycles through several modes. SkydiveWake gives you a pla
 The icon shows the state:
 
 - `mic.fill`: Skydive is listening
-- `ear`: Skydive is off, waiting for "hey skydive"
-- `mic.slash`: Skydive is off (wake word disabled)
+- `ear`: Skydive is off, waiting for the selected wake phrase
+- `mic.slash`: Skydive is off and the listener is inactive
 - `exclamationmark.triangle`: needs Accessibility access
+
+## Languages
+
+Right-click the menu bar icon and choose **Set Up…**. The two language choices are independent and take effect immediately. SkydiveWake saves both choices on this Mac.
+
+- **Interface language** follows the macOS app language by default, with English as the fallback. Choose a language here to override the menu, setup window, status, tooltips and accessibility labels. System permission dialogs still use the macOS language preference.
+- **Wake phrase language** defaults to US English to keep the original wake phrase working after an upgrade. Choose one language at a time. If the matching on-device model is unavailable, setup shows a warning and voice activation stays off. Clicks and the global shortcut still work.
+
+| Language | Speech model | Wake phrase |
+|---|---|---|
+| English | `en-US` | Hey Skydive |
+| 简体中文 | `zh-CN` | 你好，Skydive |
+| 繁體中文 | `zh-TW` | 你好，Skydive |
+| 日本語 | `ja-JP` | ねえ、スカイダイブ |
+| Español | `es-ES` | Hola Skydive |
+| Français | `fr-FR` | Bonjour Skydive |
+| Deutsch | `de-DE` | Hallo Skydive |
+
+For Mandarin, you can also say **你好，跳伞助手** or **你好，跳傘助手** if the recognizer struggles with the English name.
 
 ## Privacy
 
@@ -29,7 +48,7 @@ The wake word is recognized **on your Mac** with Apple's speech recognition (`re
 - macOS 26 or later, Apple Silicon or Intel
 - Skydive installed
 - Xcode Command Line Tools (`xcode-select --install`) to build
-- English (US) system speech model, for the wake word
+- A matching on-device speech model for voice activation (optional)
 
 ## Install
 
@@ -43,7 +62,7 @@ This builds `SkydiveWake.app`, copies it to `~/Applications` and starts it. It a
 
 On first launch a short setup window asks for three permissions, one button each:
 
-<img src="docs/setup.png" width="320" alt="SkydiveWake setup window">
+<img src="docs/setup.png" width="320" alt="Setup in English"> <img src="docs/setup-zh-Hans.png" width="320" alt="Setup in Simplified Chinese">
 
 1. **Accessibility** (required): to press Skydive's Session menu items.
 2. **Microphone** and 3. **Speech Recognition** (optional): for the wake word. Without them, the click and hotkey still work.
@@ -88,7 +107,9 @@ It logs *everything* said near your Mac, so turn it off again when you're done:
 defaults delete com.sahajjain.skydive-wake debug
 ```
 
-**Test the wake phrase against an audio file**:
+**Test the wake phrase against an audio file**
+
+The test uses the wake language selected in setup. For the default English setting, try
 
 ```bash
 say -o /tmp/wake.aiff "hey skydive, open my notes"
@@ -102,15 +123,20 @@ open -n -W ~/Applications/SkydiveWake.app --args --test-file /tmp/wake.aiff && t
 
 - Skydive has no scripting interface, so SkydiveWake reads and presses its **Session** menu through the Accessibility API, checking every 1.5 s whether **Stop Skydive** is enabled to know if a session is running.
 - ⌃⌥Space is a Carbon global hotkey, which needs no extra permission.
-- The wake word uses `SFSpeechRecognizer` on a live `AVAudioEngine` tap. Matching is deliberately loose about the first word, because "hey" is often heard as "play", "hay" or "they", but it won't fire on "skydiving".
+- The wake word uses `SFSpeechRecognizer` on a live `AVAudioEngine` tap. English matching is deliberately loose about the first word, because "hey" is often heard as "play", "hay" or "they", but it won't fire on "skydiving".
 
-All of it is two Swift files: [`Sources/main.swift`](Sources/main.swift) for the app and [`Sources/Setup.swift`](Sources/Setup.swift) for the setup window.
+## Adding a language
+
+1. Copy [`Resources/en.lproj`](Resources/en.lproj) to a new language directory such as `Resources/pt-BR.lproj`. Translate both UTF-8 `.strings` files. Keep the keys, `%@` argument order and line breaks. Leave product names and the external Skydive menu titles intact.
+2. Add the language identifier and native name to [Language.swift](Sources/Language.swift). Set its speech locale, phrase and transcript matching rules in [WakePhrase.swift](Sources/WakePhrase.swift).
+3. Add positive and negative transcripts to [Tests/main.swift](Tests/main.swift) and a regional selection case to the Makefile. Run `make test` to check the built resources, placeholders, privacy strings, language selection and phrase matching. The tests need neither speech permissions nor a microphone.
+4. Check the setup window and menu with different interface and wake languages. Test real speech separately on a Mac with the corresponding model.
 
 ## Limitations
 
 - It depends on Skydive's English menu titles (**Session**, **Start Voice**, **Stop Skydive**). If a Skydive update renames them, SkydiveWake shows the warning icon until it's updated.
 - The hotkey is fixed at ⌃⌥Space. Change `kVK_Space` and the modifiers in `registerHotKey()` to pick another.
-- The wake phrase is English only.
+- Recognition quality depends on the local speech model and how it transcribes the name Skydive.
 
 ## Disclaimer
 

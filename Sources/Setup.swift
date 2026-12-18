@@ -94,60 +94,82 @@ final class SetupModel: ObservableObject {
 
 struct SetupView: View {
     @ObservedObject var model: SetupModel
+    @ObservedObject var languages: LanguageSettings
+    private var strings: Strings { languages.strings }
     let onDone: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 4) {
+            HStack(spacing: 12) {
                 Image(systemName: "ear")
                     .font(.system(size: 28, weight: .light))
                     .foregroundStyle(.secondary)
-                    .padding(.bottom, 6)
-                Text("SkydiveWake").font(.title2.weight(.semibold))
-                Text("A plain on/off switch for Skydive.").foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: "SkydiveWake").font(.title2.weight(.semibold))
+                    Text(strings("setup.subtitle")).foregroundStyle(.secondary)
+                }
             }
             .padding(.top, 32)
+            .padding(.bottom, 12)
 
             Form {
-                Section("Permissions") {
-                    permission("Accessibility", "Starts and stops Skydive from its menu.",
+                Section {
+                    Picker(strings("language.interface"), selection: $languages.interface) {
+                        Text(strings("language.system")).tag(nil as Language?)
+                        ForEach(Language.allCases, id: \.self) { language in
+                            Text(language.name).tag(Optional(language))
+                        }
+                    }
+                    Picker(strings("language.wake"), selection: $languages.wake) {
+                        ForEach(Language.allCases, id: \.self) { language in
+                            Text(language.name).tag(language)
+                        }
+                    }
+                    if languages.modelUnavailable {
+                        Text(strings("language.unavailable", languages.wake.speechLocale.identifier))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Section(strings("permissions")) {
+                    permission(strings("permission.accessibility"), strings("permission.accessibility.detail"),
                                model.accessibility, model.requestAccessibility)
-                    permission("Microphone", "Hears “hey skydive”, only while Skydive is off.",
+                    permission(strings("permission.microphone"), strings("permission.microphone.detail", languages.wake.phrase),
                                model.microphone, model.requestMicrophone)
-                    permission("Speech Recognition", "Runs on this Mac. Audio is never sent anywhere.",
+                    permission(strings("permission.speech"), strings("permission.speech.detail"),
                                model.speech, model.requestSpeech)
                 }
-                Section("Using it") {
-                    LabeledContent("Turn on or off", value: model.hotKeyAvailable
-                                   ? "Click the icon or press \(hotKeyLabel)" : "Click the icon")
-                    LabeledContent("Turn on hands-free", value: "Say “hey skydive”")
-                    LabeledContent("More options", value: "Right-click the icon")
+                Section(strings("usage")) {
+                    LabeledContent(strings("usage.toggle"), value: model.hotKeyAvailable
+                                   ? strings("usage.shortcut", hotKeyLabel) : strings("usage.click"))
+                    LabeledContent(strings("usage.wake"), value: strings("usage.say", languages.wake.phrase))
+                    LabeledContent(strings("usage.options"), value: strings("usage.rightClick"))
                 }
                 Section {
-                    Toggle("Launch at login", isOn: Binding(
+                    Toggle(strings("login"), isOn: Binding(
                         get: { model.launchAtLoginOn }, set: { model.toggleLaunchAtLogin($0) }))
                 }
             }
             .formStyle(.grouped)
-            .scrollDisabled(true)
-            .frame(height: 448)
+            .frame(height: min(600, (NSScreen.main?.visibleFrame.height ?? 750) - 180))
 
             HStack {
                 if !model.skydiveInstalled {
-                    Text("Skydive isn't installed.").foregroundStyle(.secondary)
+                    Text(strings("setup.missing")).foregroundStyle(.secondary)
                 } else if model.accessibility != .granted {
-                    Text("Allow Accessibility to continue.").foregroundStyle(.secondary)
+                    Text(strings("setup.required")).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Done", action: onDone)
+                Button(strings("setup.done"), action: onDone)
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.accessibility != .granted)
             }
             .font(.callout)
             .padding(.horizontal, 20)
+            .padding(.top, 10)
             .padding(.bottom, 20)
         }
-        .frame(width: 460)
+        .frame(width: 530)
     }
 
     @ViewBuilder
@@ -159,15 +181,15 @@ struct SetupView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .imageScale(.large)
-                    .accessibilityLabel("Allowed")
+                    .accessibilityLabel(strings("permission.allowed"))
             case .notAsked:
-                Button("Allow", action: request)
+                Button(strings("permission.allow"), action: request)
             case .denied:
-                Button("Open Settings", action: request)
+                Button(strings("permission.settings"), action: request)
             }
         } label: {
             Text(title)
-            Text(detail)
+            Text(detail).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -181,10 +203,10 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         set { UserDefaults.standard.set(newValue, forKey: "setupDone") }
     }
 
-    func show(hotKeyAvailable: Bool) {
+    func show(hotKeyAvailable: Bool, languages: LanguageSettings) {
         model.hotKeyAvailable = hotKeyAvailable
         if window == nil {
-            let view = SetupView(model: model) { [weak self] in
+            let view = SetupView(model: model, languages: languages) { [weak self] in
                 SetupWindow.isDone = true
                 self?.window?.close()
             }

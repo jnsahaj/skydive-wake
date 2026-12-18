@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
 	<key>CFBundleExecutable</key>
 	<string>SkydiveWake</string>
 	<key>CFBundleIdentifier</key>
@@ -30,8 +32,8 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Listens for "hey skydive" to turn Skydive on.</string>
+	<string>Listens for your wake phrase while Skydive is off.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Recognizes "hey skydive" on this Mac.</string>
+	<string>Recognizes your wake phrase on this Mac to start Skydive.</string>
 </dict>
 </plist>

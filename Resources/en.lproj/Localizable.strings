@@ -1,0 +1,48 @@
+"language.interface" = "Interface language";
+"language.system" = "System default";
+"language.wake" = "Wake phrase language";
+"language.unavailable" = "On-device recognition is unavailable for %@. Choose another language or use the menu bar icon.";
+
+"setup.subtitle" = "A simple on/off switch for Skydive.";
+
+"permissions" = "Permissions";
+"permission.accessibility" = "Accessibility";
+"permission.accessibility.detail" = "Starts and stops Skydive from its menu.";
+"permission.microphone" = "Microphone";
+"permission.microphone.detail" = "Listens for “%@” only while Skydive is off.";
+"permission.speech" = "Speech Recognition";
+"permission.speech.detail" = "Audio is processed only on this Mac.";
+"permission.allowed" = "Allowed";
+"permission.allow" = "Allow";
+"permission.settings" = "Open Settings";
+
+"usage" = "How to use SkydiveWake";
+"usage.toggle" = "Turn on or off";
+"usage.click" = "Click the icon";
+"usage.shortcut" = "Click the icon or press %@";
+"usage.wake" = "Voice activation";
+"usage.say" = "Say “%@”";
+"usage.options" = "More options";
+"usage.rightClick" = "Right-click the icon";
+"login" = "Launch at Login";
+"setup.missing" = "Skydive isn’t installed.";
+"setup.required" = "Allow Accessibility to continue.";
+"setup.done" = "Done";
+
+"menu.on" = "Turn Skydive On";
+"menu.off" = "Turn Skydive Off";
+"menu.wake" = "Listen for “%@”";
+"menu.setup" = "Set Up…";
+"menu.quit" = "Quit SkydiveWake";
+
+"status.listening" = "Skydive is listening";
+"status.off" = "Skydive is off";
+"status.closed" = "Skydive isn’t open";
+"status.unreadable" = "Can’t read Skydive’s Session menu";
+"status.accessibility" = "Needs Accessibility access";
+/* Arguments: current Skydive status, then the selected wake phrase. */
+"status.waiting" = "%@ · Waiting for “%@”";
+"status.permission" = "%@ · Allow voice activation in Set Up…";
+/* Arguments: current Skydive status, then the language name. */
+"status.unavailable" = "%@ · On-device recognition unavailable (%@)";
+"status.tooltip" = "%@\nClick to toggle · Right-click for menu";
