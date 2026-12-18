@@ -1,0 +1,49 @@
+"language.interface" = "界面语言";
+"language.system" = "跟随系统";
+"language.wake" = "唤醒语言";
+"language.unavailable" = "本机暂不支持 %@ 的离线识别。请选择其他唤醒语言，或点击菜单栏图标。";
+
+"setup.subtitle" = "一键开启或关闭 Skydive。";
+
+"permissions" = "权限";
+"permission.accessibility" = "辅助功能";
+"permission.accessibility.detail" = "通过 Skydive 菜单开始和结束会话。";
+"permission.microphone" = "麦克风";
+"permission.microphone.detail" = "仅在 Skydive 关闭时监听“%@”。";
+"permission.speech" = "语音识别";
+"permission.speech.detail" = "音频仅在这台 Mac 上处理，不会上传。";
+"permission.allowed" = "已允许";
+"permission.restricted" = "受限";
+"permission.allow" = "允许";
+"permission.settings" = "打开设置";
+
+"usage" = "使用方法";
+"usage.toggle" = "开启或关闭";
+"usage.click" = "点击图标";
+"usage.shortcut" = "点击图标或按 %@";
+"usage.wake" = "语音唤醒";
+"usage.say" = "说“%@”";
+"usage.options" = "更多选项";
+"usage.rightClick" = "右键点击图标";
+"login" = "登录时启动";
+"setup.missing" = "尚未安装 Skydive。";
+"setup.required" = "请允许辅助功能访问权限以继续。";
+"setup.done" = "完成";
+
+"menu.on" = "开启 Skydive";
+"menu.off" = "关闭 Skydive";
+"menu.wake" = "监听“%@”";
+"menu.setup" = "设置…";
+"menu.quit" = "退出 SkydiveWake";
+
+"status.listening" = "Skydive 正在聆听";
+"status.off" = "Skydive 已关闭";
+"status.closed" = "Skydive 未启动";
+"status.unreadable" = "无法读取 Skydive 的“Session”菜单";
+"status.accessibility" = "需要辅助功能权限";
+/* Arguments: current Skydive status, then the selected wake phrase. */
+"status.waiting" = "%@ · 等待“%@”";
+"status.permission" = "%@ · 请在设置中检查“%@”权限";
+/* Arguments: current Skydive status, then the language name. */
+"status.unavailable" = "%@ · 本机语音识别不可用（%@）";
+"status.tooltip" = "%@\n点击开启或关闭 · 右键打开菜单";

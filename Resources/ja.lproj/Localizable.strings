@@ -1,0 +1,49 @@
+"language.interface" = "表示言語";
+"language.system" = "システム設定に従う";
+"language.wake" = "起動フレーズの言語";
+"language.unavailable" = "この Mac では %@ の音声を認識できません。別の言語を選ぶか、メニューバーのアイコンをクリックしてください。";
+
+"setup.subtitle" = "Skydive を簡単にオン・オフできます。";
+
+"permissions" = "アクセス権";
+"permission.accessibility" = "アクセシビリティ";
+"permission.accessibility.detail" = "Skydive のメニューからセッションを開始・終了します。";
+"permission.microphone" = "マイク";
+"permission.microphone.detail" = "Skydive がオフのときだけ「%@」を聞き取ります。";
+"permission.speech" = "音声認識";
+"permission.speech.detail" = "音声はこの Mac 上でのみ処理されます。";
+"permission.allowed" = "許可済み";
+"permission.restricted" = "制限あり";
+"permission.allow" = "許可";
+"permission.settings" = "設定を開く";
+
+"usage" = "使い方";
+"usage.toggle" = "オン・オフ";
+"usage.click" = "アイコンをクリック";
+"usage.shortcut" = "アイコンをクリックするか %@ を押す";
+"usage.wake" = "音声で起動";
+"usage.say" = "「%@」と話す";
+"usage.options" = "その他のオプション";
+"usage.rightClick" = "アイコンを右クリック";
+"login" = "ログイン時に起動";
+"setup.missing" = "Skydive がインストールされていません。";
+"setup.required" = "続けるにはアクセシビリティを許可してください。";
+"setup.done" = "完了";
+
+"menu.on" = "Skydive をオンにする";
+"menu.off" = "Skydive をオフにする";
+"menu.wake" = "「%@」を聞き取る";
+"menu.setup" = "設定…";
+"menu.quit" = "SkydiveWake を終了";
+
+"status.listening" = "Skydive が聞き取り中です";
+"status.off" = "Skydive はオフです";
+"status.closed" = "Skydive は起動していません";
+"status.unreadable" = "Skydive の「Session」メニューを読み取れません";
+"status.accessibility" = "アクセシビリティの許可が必要です";
+/* Arguments: current Skydive status, then the selected wake phrase. */
+"status.waiting" = "%@ · 「%@」を待機中";
+"status.permission" = "%@ · 設定で「%@」の権限を確認してください";
+/* Arguments: current Skydive status, then the language name. */
+"status.unavailable" = "%@ · デバイス上の音声認識を利用できません（%@）";
+"status.tooltip" = "%@\nクリックで切り替え · 右クリックでメニューを表示";

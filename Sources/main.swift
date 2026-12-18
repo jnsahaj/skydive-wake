@@ -4,7 +4,7 @@
 //   On  = Skydive ▸ Session ▸ Start Voice
 //   Off = Skydive ▸ Session ▸ Stop Skydive (ends the whole session, so nothing runs in the background)
 // - Right-click for the menu.
-// - While Skydive is off, listens on-device for "hey skydive" and turns it on. Audio never leaves the Mac.
+// - While Skydive is off, listens on-device for the selected wake phrase. Audio never leaves the Mac.
 // - URL scheme: skydivewake://on | off | toggle
 //
 // Skydive is driven through the Accessibility API, so this app needs Accessibility access.
@@ -33,18 +33,6 @@ func log(_ s: String) {
 var lastWarning = ""
 func warnOnce(_ s: String) {
     if s != lastWarning { lastWarning = s; log(s) }
-}
-
-// MARK: - Wake phrase
-
-// "hey" is often heard as play/pay/they/hay; "Skydive" alone at the start of an utterance counts too.
-let wakePattern = try! NSRegularExpression(
-    pattern: #"(\b(hey|hi|hay|eh|okay|ok|play|pay|they)\s+|^\s*)sky\s?(dive|diver|dived|drive)\b"#)
-
-func isWakePhrase(_ text: String) -> Bool {
-    let norm = text.lowercased()
-        .replacingOccurrences(of: #"[^a-z ]"#, with: " ", options: .regularExpression)
-    return wakePattern.firstMatch(in: norm, range: NSRange(norm.startIndex..., in: norm)) != nil
 }
 
 // MARK: - Skydive (via Accessibility)
@@ -113,7 +101,23 @@ enum Skydive {
 
 final class WakeListener {
     var onWake: (() -> Void)?
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private var recognizer: SFSpeechRecognizer?
+    private var language: Language = .english
+    private var nextModelCheck = Date.distantPast
+    var modelUnavailable: Bool { recognizer == nil }
+
+    func select(_ selection: Language) {
+        if selection != language {
+            stop()
+            language = selection
+        } else if running || Date() < nextModelCheck {
+            return
+        }
+        // A model can become available after launch. Avoid probing on every 1.5 s poll.
+        recognizer = localRecognizer(for: language)
+        nextModelCheck = Date(timeIntervalSinceNow: 60)
+    }
+
     private var engine = AVAudioEngine()
     private let lock = NSLock()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -133,17 +137,10 @@ final class WakeListener {
         }
     }
 
-    var authorized: Bool {
-        SFSpeechRecognizer.authorizationStatus() == .authorized
-            && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-    }
-
     private func newRequest() -> SFSpeechAudioBufferRecognitionRequest {
         let r = SFSpeechAudioBufferRecognitionRequest()
-        r.requiresOnDeviceRecognition = true
+        configureWakeRequest(r, language: language)
         r.shouldReportPartialResults = true
-        r.contextualStrings = ["hey Skydive", "Skydive"]
-        r.taskHint = .search
         return r
     }
 
@@ -166,21 +163,24 @@ final class WakeListener {
             if let text { log("heard: \"\(text)\"") }
             if let error { log("task ended: \(error.localizedDescription)") }
         }
-        if let text, isWakePhrase(text) {
+        if let text, language.matches(text) {
+            guard WakeAccess.current.canListen else { stop(); return }
             if Date().timeIntervalSince(lastTrigger) > 4 {
                 lastTrigger = Date()
                 log("wake: \"\(text)\"")
                 onWake?()
             }
-            recycle(); return
+            if running { recycle() }
+            return
         }
         if error != nil || result?.isFinal == true { recycle() }
     }
 
     func start() {
-        guard !running, authorized else { return }
+        guard WakeAccess.current.canListen else { stop(); return }
+        guard !running else { return }
         guard let recognizer, recognizer.supportsOnDeviceRecognition else {
-            warnOnce("on-device speech recognition unavailable for en-US; wake word disabled")
+            warnOnce("on-device speech recognition unavailable for \(language.speechLocale.identifier); wake word disabled")
             return
         }
         engine = AVAudioEngine()
@@ -255,7 +255,9 @@ final class Controller: NSObject {
     var state: SkydiveState = .notRunning
     var hotKeyOK = false
     var launchRequestedAt: Date?  // we launched Skydive and should start voice once it's ready
+    let languages = LanguageSettings()
     let setup = SetupWindow()
+    var strings: Strings { languages.strings }
 
     var wakeEnabled: Bool {
         get { UserDefaults.standard.object(forKey: "wakeWordEnabled") as? Bool ?? true }
@@ -270,6 +272,7 @@ final class Controller: NSObject {
         }
         hotKeyAction = { [weak self] in self?.toggle() }
         hotKeyOK = registerHotKey()
+        languages.onChange = { [weak self] in self?.refresh() }
         listener.onWake = { [weak self] in self?.turnOn() }
 
         if !UserDefaults.standard.bool(forKey: "loginItemConfigured") {
@@ -298,6 +301,10 @@ final class Controller: NSObject {
                 launchRequestedAt = nil
             }
         }
+        listener.select(languages.wake)
+        if languages.modelUnavailable != listener.modelUnavailable {
+            languages.modelUnavailable = listener.modelUnavailable
+        }
         let shouldListen = wakeEnabled && (state == .off || state == .notRunning) && launchRequestedAt == nil
         if shouldListen { listener.start() } else { listener.stop() }
         updateIcon()
@@ -314,21 +321,28 @@ final class Controller: NSObject {
         case .unreadable: symbol = "exclamationmark.triangle"
         case .off, .notRunning: symbol = listener.running ? "ear" : "mic.slash"
         }
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: statusText)
+        let status = statusText
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: status)
         image?.isTemplate = true
         statusItem.button?.image = image
-        statusItem.button?.toolTip = statusText + "\nClick: turn on/off · Right-click: menu"
+        statusItem.button?.toolTip = strings("status.tooltip", status)
     }
 
     var statusText: String {
-        let waiting = listener.running ? " · waiting for “hey skydive”"
-            : (wakeEnabled && !listener.authorized ? " · wake word needs permission (Set Up…)" : "")
         switch state {
-        case .on: return "Skydive is listening"
-        case .off: return "Skydive is off" + waiting
-        case .notRunning: return "Skydive isn't open" + waiting
+        case .on: return strings("status.listening")
         case .unreadable:
-            return AXIsProcessTrusted() ? "Can't read Skydive's Session menu" : "Needs Accessibility access"
+            return AXIsProcessTrusted() ? strings("status.unreadable") : strings("status.accessibility")
+        case .off, .notRunning:
+            let status = state == .off ? strings("status.off") : strings("status.closed")
+            if wakeEnabled, let missing = WakeAccess.current.missingPermission(strings) {
+                return strings("status.permission", status, missing)
+            }
+            if listener.running { return strings("status.waiting", status, languages.wake.phrase) }
+            if wakeEnabled && listener.modelUnavailable {
+                return strings("status.unavailable", status, languages.wake.name)
+            }
+            return status
         }
     }
 
@@ -383,24 +397,25 @@ final class Controller: NSObject {
         menu.addItem(status)
 
         let toggleItem = NSMenuItem(
-            title: state == .on ? "Turn Skydive Off" : "Turn Skydive On",
+            title: state == .on ? strings("menu.off") : strings("menu.on"),
             action: #selector(toggleAction), keyEquivalent: hotKeyOK ? " " : "")
         toggleItem.keyEquivalentModifierMask = [.control, .option]
         menu.addItem(toggleItem)
         menu.addItem(.separator())
 
-        let wake = NSMenuItem(title: "Listen for “Hey Skydive”", action: #selector(toggleWake), keyEquivalent: "")
+        let wake = NSMenuItem(title: strings("menu.wake", languages.wake.phrase),
+                              action: #selector(toggleWake), keyEquivalent: "")
         wake.state = wakeEnabled ? .on : .off
         menu.addItem(wake)
 
-        let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
+        let login = NSMenuItem(title: strings("login"), action: #selector(toggleLogin), keyEquivalent: "")
         login.state = launchAtLogin ? .on : .off
         menu.addItem(login)
 
-        menu.addItem(NSMenuItem(title: "Set Up…", action: #selector(showSetup), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: strings("menu.setup"), action: #selector(showSetup), keyEquivalent: ""))
 
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit SkydiveWake", action: #selector(quit), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: strings("menu.quit"), action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items where item.action != nil { item.target = self }
         return menu
     }
@@ -409,7 +424,7 @@ final class Controller: NSObject {
 
     @objc func toggleWake() {
         wakeEnabled.toggle()
-        if wakeEnabled && !listener.authorized { showSetup() }
+        if wakeEnabled && !WakeAccess.current.canListen { showSetup() }
         refresh()
     }
 
@@ -417,7 +432,7 @@ final class Controller: NSObject {
         launchAtLogin.toggle()
     }
 
-    @objc func showSetup() { setup.show(hotKeyAvailable: hotKeyOK) }
+    @objc func showSetup() { setup.show(hotKeyAvailable: hotKeyOK, languages: languages) }
 
     @objc func quit() { NSApp.terminate(nil) }
 
@@ -437,22 +452,48 @@ final class Controller: NSObject {
 
 let args = CommandLine.arguments
 
-// --test-file <audio>: transcribe a file once, log whether it matched, exit.
-if let i = args.firstIndex(of: "--test-file"), i + 1 < args.count {
-    SFSpeechRecognizer.requestAuthorization { status in
-        guard status == .authorized else { log("test: speech not authorized (\(status.rawValue))"); exit(2) }
-        let rec = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))!
+// These modes exit before login registration, the global hotkey or the live listener.
+if args.contains("--check-wake") {
+    let access = WakeAccess.current
+    let models = Language.allCases.map { language in
+        "\(language.speechLocale.identifier)=\(localRecognizer(for: language) != nil)"
+    }
+    log("check: locale=\(Language.wakePreference.speechLocale.identifier) "
+        + "accessibility=\(access.accessibility) microphone=\(access.microphone) speech=\(access.speech) "
+        + "on-device: \(models.joined(separator: " "))")
+    exit(0)
+}
+
+if let i = args.firstIndex(of: "--test-file") {
+    guard i + 1 < args.count else { log("test: missing audio file"); exit(1) }
+    let language = Language.wakePreference
+    let locale = language.speechLocale.identifier
+    func transcribe(_ status: SFSpeechRecognizerAuthorizationStatus) {
+        guard status == .authorized else {
+            log("test: \(locale) speech=\(Permission(status)); check Speech Recognition in Set Up")
+            exit(2)
+        }
+        guard let rec = localRecognizer(for: language) else {
+            log("test: on-device recognition unavailable for \(locale)")
+            exit(1)
+        }
         let req = SFSpeechURLRecognitionRequest(url: URL(fileURLWithPath: args[i + 1]))
-        req.requiresOnDeviceRecognition = true
-        req.contextualStrings = ["hey Skydive", "Skydive"]
+        configureWakeRequest(req, language: language)
         rec.recognitionTask(with: req) { result, error in
-            if let error { log("test: error \(error)"); exit(1) }
+            if let error { log("test: \(locale) error \(error)"); exit(1) }
             if let result, result.isFinal {
                 let t = result.bestTranscription.formattedString
-                log("test: \"\(t)\" match=\(isWakePhrase(t))")
-                exit(isWakePhrase(t) ? 0 : 3)
+                let matched = language.matches(t)
+                log("test: \(locale) \"\(t)\" match=\(matched)")
+                exit(matched ? 0 : 3)
             }
         }
+    }
+    let status = SFSpeechRecognizer.authorizationStatus()
+    if status == .notDetermined && args.contains("--request-speech") {
+        SFSpeechRecognizer.requestAuthorization(transcribe)
+    } else {
+        transcribe(status)
     }
     RunLoop.main.run()
 }

@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Usa el micrófono para escuchar la frase de activación cuando Skydive está desactivado.";
+"NSSpeechRecognitionUsageDescription" = "Reconoce la frase de activación en este Mac para iniciar Skydive.";
